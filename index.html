@@ -39,7 +39,7 @@ footer{font-size:11px;color:#6e659e;margin-top:14px;text-align:center}
 <h1>🎵 CHIPTUNE MAKER</h1>
 <div class="sub">16 steps · 8-bit loop · the whole song fits in the URL</div>
 <div class="panel">
-  <div class="rowlabel">MELODY (square wave)</div>
+  <div class="rowlabel" id="melodyLabel">MELODY (square wave)</div>
   <div id="melody"></div>
   <div class="rowlabel">BASS (triangle)</div>
   <div class="grid bass" id="bass"></div>
@@ -108,10 +108,26 @@ function render(){
   $("shareUrl").value=shareURL();
 }
 function ensureAudio(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }
+let pulseWave=null;
+function getPulseWave(){
+  /* 25%-duty pulse (classic NES-style), built from its Fourier series.
+     x=+1 for the first quarter of the cycle, -1 for the rest (mean removed):
+       a_n = (2/nπ)·sin(2πnd),  b_n = (2/nπ)·(1−cos(2πnd)),  d=0.25
+     Distinct from SQUARE (50% duty): thinner, more nasal, even harmonics present. */
+  if(pulseWave) return pulseWave;
+  const N=64, d=0.25, real=new Float32Array(N+1), imag=new Float32Array(N+1);
+  for(let n=1;n<=N;n++){
+    real[n]=(2/(n*Math.PI))*Math.sin(2*Math.PI*n*d);
+    imag[n]=(2/(n*Math.PI))*(1-Math.cos(2*Math.PI*n*d));
+  }
+  pulseWave=actx.createPeriodicWave(real,imag);
+  return pulseWave;
+}
 function tone(freq,dur,type,vol){
   ensureAudio();
   const o=actx.createOscillator(), g=actx.createGain();
-  o.type=type==="pulse"?"square":type; o.frequency.value=freq;
+  if(type==="pulse") o.setPeriodicWave(getPulseWave()); else o.type=type;
+  o.frequency.value=freq;
   const t=actx.currentTime;
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
   o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur);
@@ -148,7 +164,8 @@ $("tempo").oninput=()=>{
   if(playing){ clearInterval(timer); timer=setInterval(tick,60/+$("tempo").value/2*1000); }
   render();
 };
-$("wave").onchange=render;
+function updateWaveLabel(){ $("melodyLabel").textContent="MELODY ("+{square:"square wave",pulse:"25% pulse wave",sawtooth:"saw wave"}[$("wave").value]+")"; }
+$("wave").onchange=()=>{ updateWaveLabel(); render(); };
 $("clearBtn").onclick=()=>{ melody.forEach(r=>r.fill(0)); bass.fill(0); drum.fill(0); render(); };
 $("randomBtn").onclick=()=>{
   melody.forEach(r=>r.fill(0));
@@ -186,7 +203,7 @@ function unpack(str){
     const bytes=[...bin].map(c=>c.charCodeAt(0));
     if(bytes.length<3) return false;
     $("tempo").value=Math.min(200,Math.max(80,bytes[0])); $("tempoVal").textContent=$("tempo").value;
-    $("wave").value=["square","pulse","sawtooth"][bytes[1]]||"square";
+    $("wave").value=["square","pulse","sawtooth"][bytes[1]]||"square"; updateWaveLabel();
     const bits=[];
     for(let i=0;i<ROWS*STEPS+STEPS*2;i++) bits.push((bytes[2+(i>>3)]>>(i&7))&1);
     let i=0;
