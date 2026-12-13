@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chiptune Maker — 8-bit loop in a URL</title>
 <meta property="og:title" content="Chiptune Maker — 8-bit loop in a URL">
 <meta property="og:description" content="Make a 16-step chiptune loop in your browser. The whole song fits inside the share URL. No sign-up, free, 100% client-side.">
@@ -14,14 +14,14 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;font-family:"Courier New",monospace;background:#14101f;color:#e8e4ff;display:flex;flex-direction:column;align-items:center;padding:14px 8px 30px;min-height:100dvh}
 h1{font-size:22px;margin:4px 0 2px;letter-spacing:2px;color:#ffd93d;text-shadow:3px 3px 0 #b83a5e}
-.sub{font-size:12px;color:#9a92c7;margin-bottom:12px;text-align:center}
+.sub{font-size:12.5px;color:#b3abd6;margin-bottom:12px;text-align:center}
 .panel{background:#221a38;border:3px solid #4a3a7a;border-radius:12px;padding:12px;width:min(96vw,640px);box-shadow:0 6px 0 #0c0918}
 .grid{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;margin-bottom:3px}
 .cell{aspect-ratio:1;border-radius:3px;background:#2e2450;border:1px solid #3d2f66;cursor:pointer;padding:0}
 .cell.beat{background:#382c5e}
 .cell.on{background:#ffd93d;border-color:#fff2b0;box-shadow:0 0 6px #ffd93d88}
 .cell.play{outline:2px solid #ff5e8a;outline-offset:-2px}
-.rowlabel{font-size:10px;color:#9a92c7;margin:8px 0 3px;letter-spacing:1px}
+.rowlabel{font-size:11.5px;color:#b3abd6;margin:8px 0 3px;letter-spacing:1px}
 .bass .cell.on{background:#4dd8ff;border-color:#c8f4ff;box-shadow:0 0 6px #4dd8ff88}
 .drum .cell.on{background:#ff5e8a;border-color:#ffc2d4;box-shadow:0 0 6px #ff5e8a88}
 .controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
@@ -30,9 +30,15 @@ button:active{transform:translateY(2px);box-shadow:0 1px 0 #241a44}
 #playBtn{background:#b83a5e;font-size:16px;padding:12px 22px}
 select,input[type=range]{accent-color:#ffd93d}
 label{font-size:12px;color:#c9c2ec;display:flex;align-items:center;gap:6px}
-#shareUrl{width:100%;margin-top:10px;background:#14101f;color:#9a92c7;border:1px solid #4a3a7a;border-radius:6px;padding:8px;font-family:inherit;font-size:11px}
+#shareUrl{width:100%;margin-top:10px;background:#14101f;color:#c9c2ec;border:1px solid #4a3a7a;border-radius:6px;padding:8px;font-family:inherit;font-size:11px}
 #msg{min-height:18px;font-size:12px;color:#ffd93d;margin-top:8px;text-align:center}
-footer{font-size:11px;color:#6e659e;margin-top:14px;text-align:center}
+footer{font-size:12.5px;color:#a79fd0;margin-top:14px;text-align:center}
+.controls button{min-height:44px}
+.controls select{min-height:44px}
+.controls input[type=range]{min-height:44px}
+#shareUrl{min-height:44px;font-size:12px}
+:focus-visible{outline:3px solid #ffd93d;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -47,8 +53,8 @@ footer{font-size:11px;color:#6e659e;margin-top:14px;text-align:center}
   <div class="grid drum" id="drum"></div>
   <div class="controls">
     <button id="playBtn">▶ PLAY</button>
-    <label>TEMPO <input type="range" id="tempo" min="80" max="200" value="140"> <span id="tempoVal">140</span></label>
-    <label>WAVE <select id="wave"><option value="square">SQUARE</option><option value="pulse">PULSE</option><option value="sawtooth">SAW</option></select></label>
+    <label for="tempo">TEMPO <input type="range" id="tempo" min="80" max="200" value="140"> <span id="tempoVal">140</span></label>
+    <label for="wave">WAVE <select id="wave"><option value="square">SQUARE</option><option value="pulse">PULSE</option><option value="sawtooth">SAW</option></select></label>
   </div>
   <div class="controls">
     <button id="randomBtn">🎲 RANDOM</button>
@@ -57,8 +63,8 @@ footer{font-size:11px;color:#6e659e;margin-top:14px;text-align:center}
     <button id="shareBtn">🔗 COPY SHARE URL</button>
     <button id="xBtn">SHARE ON X</button>
   </div>
-  <input id="shareUrl" readonly>
-  <div id="msg"></div>
+  <input id="shareUrl" readonly aria-label="Share URL">
+  <div id="msg" aria-live="polite"></div>
 </div>
 <footer>100% client-side · no sign-up · your song lives in the link itself</footer>
 <script>
@@ -79,6 +85,8 @@ function buildGrids(){
     for(let s=0;s<STEPS;s++){
       const c=document.createElement("button");
       c.className="cell"+(s%4===0?" beat":""); c.dataset.r=r; c.dataset.s=s;
+      c.setAttribute("aria-label","Melody "+["C6","A5","G5","E5","D5","C5","A4","G4"][r]+" step "+(s+1));
+      c.setAttribute("aria-pressed","false"); c.tabIndex=(r===0&&s===0)?0:-1;
       c.onclick=()=>{ melody[r][s]^=1; if(melody[r][s]) preview(SCALE[r]); render(); };
       row.appendChild(c);
     }
@@ -89,19 +97,30 @@ function buildGrids(){
     for(let s=0;s<STEPS;s++){
       const c=document.createElement("button");
       c.className="cell"+(s%4===0?" beat":""); c.dataset.s=s;
+      c.setAttribute("aria-label",(id==="bass"?"Bass":"Drums")+" step "+(s+1));
+      c.setAttribute("aria-pressed","false"); c.tabIndex=-1;
       c.onclick=()=>{ arr[s]^=1; render(); };
       g.appendChild(c);
     }
   });
 }
+document.addEventListener("keydown",e=>{
+  const c=e.target.closest&&e.target.closest(".cell"); if(!c)return;
+  const cells=[...document.querySelectorAll(".cell")], i=cells.indexOf(c);
+  const d={ArrowRight:1,ArrowLeft:-1,ArrowDown:16,ArrowUp:-16}[e.key]; if(!d)return;
+  const n=cells[i+d]; if(!n)return; e.preventDefault();
+  cells.forEach(x=>x.tabIndex=-1); n.tabIndex=0; n.focus();
+});
 function render(){
   document.querySelectorAll("#melody .cell").forEach(c=>{
     c.classList.toggle("on",!!melody[+c.dataset.r][+c.dataset.s]);
+    c.setAttribute("aria-pressed",!!melody[+c.dataset.r][+c.dataset.s]);
     c.classList.toggle("play",playing&&+c.dataset.s===step);
   });
   [["bass",bass],["drum",drum]].forEach(([id,arr])=>{
     document.querySelectorAll("#"+id+" .cell").forEach(c=>{
       c.classList.toggle("on",!!arr[+c.dataset.s]);
+      c.setAttribute("aria-pressed",!!arr[+c.dataset.s]);
       c.classList.toggle("play",playing&&+c.dataset.s===step);
     });
   });
